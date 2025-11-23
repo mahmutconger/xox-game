@@ -1,0 +1,140 @@
+/* Genel Stil Ayarları */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex; /* İçeriği ortalamak için Flexbox kullanıyoruz */
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    background-color: #f4f4f9; /* Açık arka plan rengi */
+}
+
+.container {
+    background-color: #ffffff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    width: 90%;
+    max-width: 400px; /* Uygulamanın maksimum genişliği */
+}
+
+h1 {
+    color: #333;
+    margin-top: 0;
+}
+
+/* --- Mod Seçim Butonları Stili --- */
+.mode-selection button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s;
+}
+
+#mode-ai {
+    background-color: #4CAF50; /* Yeşil */
+    color: white;
+}
+#mode-local {
+    background-color: #2196F3; /* Mavi */
+    color: white;
+}
+#mode-network {
+    background-color: #ff9800; /* Turuncu */
+    color: white;
+}
+
+.mode-selection button:hover {
+    opacity: 0.9;
+}
+
+hr {
+    border: 0;
+    height: 1px;
+    background-color: #eee;
+    margin: 20px 0;
+}
+
+/* --- Oyun Bilgisi ve Zamanlayıcı Stili --- */
+.game-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 10px;
+    background-color: #e8f4fd;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+#status-message {
+    color: #333;
+}
+
+#timer {
+    color: #d9534f; /* Kırmızımsı */
+}
+
+
+/* --- Oyun Tahtası ve Kutu Stilleri --- */
+.board-3x3 {
+    display: grid;
+    /* 3 sütun ve 3 satır oluşturulur */
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: 300px; /* Tahtanın genel boyutu */
+    height: 300px;
+    margin: 20px auto;
+    border: 3px solid #333;
+    background-color: #ccc;
+}
+
+.cell {
+    /* Kutular arası çizgileri kaldırmak ve sadece tahtanın genel çerçevesini tutmak için */
+    border: 1px solid #333; 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 50px;
+    font-weight: bold;
+    cursor: pointer;
+    background-color: #fff;
+    transition: background-color 0.2s;
+    user-select: none; /* Yazı seçmeyi engeller */
+}
+
+.cell:hover {
+    background-color: #f0f0f0;
+}
+
+/* X ve O işaretlerinin renkleri */
+.cell.X {
+    color: #d9534f; /* Kırmızı */
+}
+
+.cell.O {
+    color: #2196F3; /* Mavi */
+}
+
+/* --- Yenileme Butonu --- */
+#reset-button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+#reset-button:hover {
+    background-color: #5a6268;
+}
+
+/* Tahta ızgara yapısı */
+/*  */
