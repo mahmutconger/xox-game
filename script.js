@@ -4,6 +4,10 @@ let gameBoard = ["", "", "", "", "", "", "", "", ""];
 let currentPlayer = "X"; 
 let gameActive = false;
 let gameMode = 'none'; // 'local', 'ai', 'network' modlarını tutar
+const socket = io();
+
+let networkPlayer = null; 
+let networkRoomId = null;
 
 // Zamanlayıcı değişkenleri
 let timerInterval; 
@@ -25,15 +29,16 @@ const resetButton = document.getElementById('reset-button');
 const modeLocalButton = document.getElementById('mode-local');
 const modeAIButton = document.getElementById('mode-ai'); // Yeni eklenen
 const timerDisplay = document.getElementById('timer'); // Yeni eklenen
+const modeNetworkButton = document.getElementById('mode-network');
+
 
 // Mesaj Fonksiyonları
 const initialMessage = () => 'Mod Seçiniz...';
 const drawMessage = () => 'Oyun berabere! 🤝';
 const winningMessage = () => `${currentPlayer} Kazandı! 🎉`;
 const turnMessage = () => `Sıra: ${currentPlayer}`;
-
-
 // --- 3. TEMEL OYUN FONKSİYONLARI ---
+
 
 /**
  * Belirtilen hücreye oyuncunun işaretini (X veya O) yerleştirir.
@@ -168,10 +173,21 @@ function handleCellClick(clickedCellEvent) {
         return;
     }
 
-    // Hamleyi yap
-    handleCellPlayed(clickedCell, clickedCellIndex);
-    // Sonucu kontrol et (Bu, içeride handlePlayerChange ve startTimer'ı çağırır)
-    checkResult();
+    if (gameMode === 'network' && currentPlayer === networkPlayer) {
+        if (gameBoard[clickedCellIndex] === "") {
+            socket.emit('makeMove', {
+                roomID: networkRoomId,
+                index: clickedCellIndex,
+                player: networkPlayer
+            });
+            return; // Hamle sunucudan geri gelene kadar bekler
+        }
+    }
+
+    if (gameMode !== 'network') {
+        handleCellPlayed(clickedCell, clickedCellIndex);
+        checkResult();
+    }
 }
 
 /**
@@ -200,6 +216,76 @@ function resetGame() {
     // } 
 }
 
+// --- 5. NETWORK MODU OLAY DİNLEYİCİLERİ ---
+
+function setupNetworkListeners() {
+    socket.on('roomCreated', (data) => {
+        networkPlayer = data.player; 
+        networkRoomId = data.roomID;
+        statusDisplay.innerHTML = `Oda Kuruldu! ID: ${data.roomID}. Rakip bekleniyor... (Sen: X)`;
+        alert(`Oda ID'niz: ${data.roomID}. Bu ID'yi rakibinizle paylaşın.`);
+    });
+
+    socket.on('roomJoined', (data) => {
+        networkPlayer = data.player; 
+        networkRoomId = data.roomID;
+        statusDisplay.innerHTML = `Odaya katıldınız. Rakip bekleniyor... (Sen: O)`;
+    });
+
+    socket.on('gameStart', (data) => {
+        gameBoard = data.board;
+        currentPlayer = data.starter;
+        
+        gameActive = true;
+        // Tahtayı görsel olarak güncelleyin (gerekirse, yeni bir oyun başlattığı için zorunlu değil)
+        
+        statusDisplay.innerHTML = `Oyun Başladı! Sen: ${networkPlayer}. ${turnMessage()}`;
+        startTimer(); 
+    });
+
+    // Sunucudan hamle geldi
+    socket.on('moveMade', (data) => {
+        const cell = cells[data.index];
+        // Hamleyi görsel olarak güncelle
+        handleCellPlayed(cell, data.index, data.player); 
+        
+        gameBoard = data.board;
+        currentPlayer = data.nextTurn;
+        
+        // Kazanma kontrolü
+        if (data.winner) {
+            statusDisplay.innerHTML = winningMessage(data.winner);
+            gameActive = false;
+            stopTimer();
+        } else {
+             // Beraberlik kontrolü
+            let roundDraw = !gameBoard.includes("");
+            if (roundDraw) {
+                statusDisplay.innerHTML = drawMessage();
+                gameActive = false; 
+                stopTimer();
+            } else {
+                // Sadece sıra değişimini bildir ve zamanlayıcıyı başlat
+                statusDisplay.innerHTML = turnMessage();
+                startTimer();
+            }
+        }
+    });
+
+    socket.on('roomError', (message) => {
+        alert(message);
+        statusDisplay.innerHTML = `Hata: ${message}`;
+        gameMode = 'none';
+    });
+    
+    socket.on('opponentLeft', (message) => {
+        alert(message);
+        gameActive = false;
+        stopTimer();
+        statusDisplay.innerHTML = `Oyun Sona Erdi: ${message}`;
+    });
+}
+setupNetworkListeners();
 
 // --- 4. OLAY DİNLEYİCİLERİ (EVENT LISTENERS) ---
 
@@ -216,6 +302,23 @@ modeLocalButton.addEventListener('click', () => {
     resetGame();
     statusDisplay.innerHTML = `2 Oyuncu Modu Başladı. ${turnMessage()}`;
     // Yerel modda hem X hem O insan oyuncu
+});
+
+modeNetworkButton.addEventListener('click', () => {
+    const action = prompt("Oda Kurmak için 'KUR' yazın veya katılmak istediğiniz Oda ID'sini girin:");
+    
+    if (action && action.toUpperCase() === 'KUR') {
+        gameMode = 'network';
+        socket.emit('createRoom');
+        // Arayüz sıfırlama burada yapılmaz, sunucudan onay beklenir
+    } else if (action && action.length > 0) {
+        gameMode = 'network';
+        socket.emit('joinRoom', action.toUpperCase());
+        // Arayüz sıfırlama burada yapılmaz, sunucudan onay beklenir
+    } else {
+        alert("Geçersiz işlem iptal edildi.");
+        gameMode = 'none';
+    }
 });
 
 modeAIButton.addEventListener('click', () => {
