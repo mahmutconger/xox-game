@@ -1,0 +1,8 @@
+# Bağımlılıklar (npm install ile yeniden oluşur)
+node_modules/
+
+# Ortam ve günlük dosyaları
+.env
+*.log
+.DS_Store
+.idea/
